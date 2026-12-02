@@ -85,6 +85,10 @@ export const MESES_POR_PLAN = {
   advantage: 4,
   '2k': 3,
   dfy: 6,
+  juan_ai_mensual: 1,
+  juan_ai_anual: 12,
+  leverage_mensual: 1,
+  leverage_anual: 12,
 }
 
 // Valor de lista (contado) de las ofertas 2026. Los programas viejos no tienen precio fijo.
@@ -165,6 +169,10 @@ export function formatPlan(plan) {
     advantage: 'Advantage',
     '2k': '2K',
     dfy: 'DFY',
+    juan_ai_mensual: 'Juan AI mensual',
+    juan_ai_anual: 'Juan AI anual',
+    leverage_mensual: 'Leverage mensual',
+    leverage_anual: 'Leverage anual',
   }
   return labels[plan] || plan
 }

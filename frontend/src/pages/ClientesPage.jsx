@@ -6,7 +6,7 @@ import Navbar from '../components/Navbar'
 import NuevoClienteForm from '../components/NuevoClienteForm'
 import PlanBadge from '../components/PlanBadge'
 import StatusBadge from '../components/StatusBadge'
-import { ESTADOS_CLIENTE, ESTADOS_FILTRO, OPORTUNIDADES, PLANES, PLANES_CLIENTE, RESPONSABLES } from '../constants/options'
+import { ESTADOS_CLIENTE, ESTADOS_FILTRO, OPORTUNIDADES, PLANES, PLANES_CLIENTE, PLANES_SISTEMA, RESPONSABLES } from '../constants/options'
 import { formatDate, formatOportunidad, formatResponsable, formatUsd } from '../utils/format'
 import { navigate } from '../utils/navigation'
 import styles from './DashboardPage.module.css'
@@ -309,11 +309,13 @@ export default function ClientesPage() {
 
   const metrics = useMemo(() => {
     const porNombre = (a, b) => a.nombre.localeCompare(b.nombre)
-    const vigentes = allClientes.filter((c) => (c.estado_efectivo === 'vigente' || c.estado_efectivo === 'estan_bien') && !c.solo_sena).sort(porNombre)
-    const senas = allClientes.filter((c) => (c.estado_efectivo === 'vigente' || c.estado_efectivo === 'estan_bien') && c.solo_sena).sort(porNombre)
+    // Los compradores de sistemas (Caja 3) no son alumnos: no cuentan en vigentes ni vencimientos.
+    const alumnos = allClientes.filter((c) => !PLANES_SISTEMA.has(c.plan_actual))
+    const vigentes = alumnos.filter((c) => (c.estado_efectivo === 'vigente' || c.estado_efectivo === 'estan_bien') && !c.solo_sena).sort(porNombre)
+    const senas = alumnos.filter((c) => (c.estado_efectivo === 'vigente' || c.estado_efectivo === 'estan_bien') && c.solo_sena).sort(porNombre)
     const porVencer = (a, b) => String(a.fecha_vencimiento || '').localeCompare(String(b.fecha_vencimiento || ''))
-    const proximos = allClientes.filter((c) => c.estado_efectivo === 'proximo_a_vencer').sort(porVencer)
-    const vencidos = allClientes.filter((c) => c.estado_efectivo === 'vencido').sort(porVencer)
+    const proximos = alumnos.filter((c) => c.estado_efectivo === 'proximo_a_vencer').sort(porVencer)
+    const vencidos = alumnos.filter((c) => c.estado_efectivo === 'vencido').sort(porVencer)
     const deudores = allClientes.filter((c) => Number(c.total_adeudado_usd || 0) > 0)
       .sort((a, b) => Number(b.total_adeudado_usd) - Number(a.total_adeudado_usd))
     const totalAdeudado = allClientes.reduce((sum, c) => sum + Number(c.total_adeudado_usd || 0), 0)

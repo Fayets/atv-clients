@@ -62,6 +62,8 @@ function tagVariant(tag) {
 }
 
 const CAJA2_TIPOS = new Set(['cuota_upsell', 'cuota_recompra', 'posibilidad_upsell'])
+// Caja 3 la decide el backend (origen 'sistema'): cuota sistema o cliente con plan de sistema.
+const esCaja3 = (item) => item.origen === 'sistema'
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 const PULL_THRESHOLD = 68
 const PULL_MAX = 112
@@ -137,7 +139,9 @@ function MesCajas({ mesLabel, mesCajas, loading, popupId, onCobrado }) {
   const upsell = num(mesCajas?.upsell?.cobrado_usd)
   const recompra = num(mesCajas?.recompra?.cobrado_usd)
   const caja2 = upsell + recompra
-  const total = venta + caja2
+  const caja3 = num(mesCajas?.sistemas?.cobrado_usd)
+  const caja3Pendiente = num(mesCajas?.sistemas?.pendiente_usd)
+  const total = venta + caja2 + caja3
 
   return (
     <section className={styles.splitCard}>
@@ -171,6 +175,15 @@ function MesCajas({ mesLabel, mesCajas, loading, popupId, onCobrado }) {
           active={popupId === 'caja2'}
           onClick={() => onCobrado('caja2')}
         />
+        <CajaMesCard
+          kicker="Caja 3"
+          title="Sistemas y adicionales"
+          cobrado={caja3}
+          extra={`Por cobrar ${formatUsd(caja3Pendiente)}`}
+          accent={styles.cajaSistemas}
+          active={popupId === 'caja3'}
+          onClick={() => onCobrado('caja3')}
+        />
       </div>
     </section>
   )
@@ -189,8 +202,10 @@ function DiaCirculo({ dia, loading, onPrev, onNext, onHoy, onOpen, actualizadoLa
   const esHoy = fecha === hoy
   const caja1 = num(dia?.caja1_usd)
   const caja2 = num(dia?.caja2_usd)
-  const total = num(dia?.cobrado_usd) || caja1 + caja2
+  const caja3 = num(dia?.caja3_usd)
+  const total = num(dia?.cobrado_usd) || caja1 + caja2 + caja3
   const p1 = total ? (caja1 / total) * 100 : 0
+  const p2 = total ? ((caja1 + caja2) / total) * 100 : 0
   const start = useRef(null)
   const swiped = useRef(false)
 
@@ -231,7 +246,7 @@ function DiaCirculo({ dia, loading, onPrev, onNext, onHoy, onOpen, actualizadoLa
       <button
         type="button"
         className={`${styles.dayRing} ${total ? '' : styles.dayRingEmpty}`}
-        style={total ? { background: `conic-gradient(#f79009 0 ${p1}%, #6172f3 ${p1}% 100%)` } : undefined}
+        style={total ? { background: `conic-gradient(#f79009 0 ${p1}%, #6172f3 ${p1}% ${p2}%, #14b8a6 ${p2}% 100%)` } : undefined}
         onClick={() => {
           if (swiped.current || !fecha) return
           onOpen(fecha)
@@ -250,6 +265,10 @@ function DiaCirculo({ dia, loading, onPrev, onNext, onHoy, onOpen, actualizadoLa
         <li>
           <span className={`${styles.legendSwatch} ${styles.barRecompra}`} />
           Caja 2 {loading ? '…' : formatUsd(caja2)}
+        </li>
+        <li>
+          <span className={`${styles.legendSwatch} ${styles.barSistemas}`} />
+          Caja 3 {loading ? '…' : formatUsd(caja3)}
         </li>
       </ul>
       <p className={styles.dayRingHint}>
@@ -919,8 +938,10 @@ export default function HomePage() {
 
   const cuotasItems = detalles.cuotas || []
   const proyeccionItems = detalles.proyeccion || []
-  const cobradoVenta = (detalles.cobrado || []).filter((item) => !CAJA2_TIPOS.has(item.tipo))
-  const cobradoCaja2 = (detalles.cobrado || []).filter((item) => CAJA2_TIPOS.has(item.tipo))
+  const cobradoVenta = (detalles.cobrado || []).filter((item) => !esCaja3(item) && !CAJA2_TIPOS.has(item.tipo))
+  const cobradoCaja2 = (detalles.cobrado || []).filter((item) => !esCaja3(item) && CAJA2_TIPOS.has(item.tipo))
+  const cobradoCaja3 = (detalles.cobrado || []).filter(esCaja3)
+  const pendientesCaja3 = detalles.sistemas_pendientes || []
   const popupConfig = {
     cuotas: {
       title: `Cuotas a cobrar — ${resumen?.mes_label || ''}`,
@@ -949,6 +970,14 @@ export default function HomePage() {
       title: `Cobrado · Caja 2 — ${resumen?.mes_label || ''}`,
       hint: `${cobradoCaja2.length} pagos · upsell y recompra`,
       items: cobradoCaja2,
+    },
+    caja3: {
+      title: `Caja 3 · Sistemas — ${resumen?.mes_label || ''}`,
+      hint: `${cobradoCaja3.length} cobrados · ${pendientesCaja3.length} por cobrar · Juan AI, Leverage y adicionales`,
+      items: [
+        ...cobradoCaja3.map((item) => ({ ...item, grupo: 'Cobrado', grupo_key: 'cobrado' })),
+        ...pendientesCaja3.map((item) => ({ ...item, grupo: 'Por cobrar', grupo_key: 'pendiente' })),
+      ],
     },
   }
 

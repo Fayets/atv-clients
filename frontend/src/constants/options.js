@@ -28,7 +28,14 @@ export const PLANES_CLIENTE = [
   { value: 'advantage', label: 'Advantage' },
   { value: '2k', label: '2K' },
   { value: 'dfy', label: 'DFY' },
+  { value: 'juan_ai_mensual', label: 'Juan AI mensual' },
+  { value: 'juan_ai_anual', label: 'Juan AI anual' },
+  { value: 'leverage_mensual', label: 'Leverage mensual' },
+  { value: 'leverage_anual', label: 'Leverage anual' },
 ]
+
+// Caja 3: gente de afuera que compra un sistema. No son alumnos del programa.
+export const PLANES_SISTEMA = new Set(['juan_ai_mensual', 'juan_ai_anual', 'leverage_mensual', 'leverage_anual'])
 
 export const PLANES = [
   { value: '', label: 'Todos los planes' },
@@ -51,6 +58,7 @@ export const TIPOS_CUOTA_NOTA = [
   { value: 'cuota_recompra', label: 'Cuota recompra' },
   { value: 'posibilidad_upsell', label: 'Posibilidad upsell' },
   { value: 'sena', label: 'Seña' },
+  { value: 'cuota_sistema', label: 'Cuota sistema' },
 ]
 
 const TIPOS_CUOTA_VALIDOS = new Set(TIPOS_CUOTA_NOTA.map((item) => item.value))
@@ -70,6 +78,8 @@ const TIPOS_CUOTA_LEGACY = {
   posibilidad_upsell: 'posibilidad_upsell',
   posibilidad: 'posibilidad_upsell',
   posible_upsell: 'posibilidad_upsell',
+  sistema: 'cuota_sistema',
+  cuota_sistema: 'cuota_sistema',
 }
 
 export function canonicalTipoCuota(value) {

@@ -95,8 +95,13 @@ ESTADOS_VALIDOS = frozenset(
 OPORTUNIDADES_VALIDAS = frozenset(
     {"upsell_mid", "upsell_high", "upsell_boost", "upsell_advantage", "recompra", "consultar"}
 )
-PLANES_VALIDOS = frozenset({"entry", "mid", "high", "mentoria", "boost", "advantage", "2k", "dfy"})
-PLAN_ORDEN = {"dfy": 0, "high": 1, "mid": 2, "entry": 3, "boost": 4, "advantage": 5, "mentoria": 6, "2k": 7}
+# Caja 3: sistemas que compra gente de afuera (todo lo que pagan cae en Caja 3).
+PLANES_SISTEMA = frozenset({"juan_ai_mensual", "juan_ai_anual", "leverage_mensual", "leverage_anual"})
+PLANES_VALIDOS = frozenset({"entry", "mid", "high", "mentoria", "boost", "advantage", "2k", "dfy"}) | PLANES_SISTEMA
+PLAN_ORDEN = {
+    "dfy": 0, "high": 1, "mid": 2, "entry": 3, "boost": 4, "advantage": 5, "mentoria": 6, "2k": 7,
+    "leverage_anual": 8, "leverage_mensual": 9, "juan_ai_anual": 10, "juan_ai_mensual": 11,
+}
 DURACION_POR_PLAN = {
     "entry": 120,
     "mid": 120,
@@ -106,6 +111,10 @@ DURACION_POR_PLAN = {
     "advantage": 120,
     "2k": 90,  # backend offer: 3 meses
     "dfy": 180,  # DFY (04-11-2026): 6 meses por defecto hasta que se defina
+    "juan_ai_mensual": 30,
+    "juan_ai_anual": 365,
+    "leverage_mensual": 30,
+    "leverage_anual": 365,
 }
 PRIORIDADES_VALIDAS = frozenset({"alta", "media", "baja"})
 RESPONSABLES_VALIDOS = frozenset({"lucas", "juampi", "juan", "ale"})
@@ -843,6 +852,11 @@ def _es_caja_2(tipo: str) -> bool:
     return tipo in TIPOS_CAJA2
 
 
+def _es_caja_3(tipo: str, plan: str | None) -> bool:
+    """Sistemas/adicionales: cuota marcada como sistema o cliente con plan de sistema."""
+    return tipo == "cuota_sistema" or (plan or "") in PLANES_SISTEMA
+
+
 def _fin_de_mes(dia: date) -> date:
     ultimo = calendar.monthrange(dia.year, dia.month)[1]
     return date(dia.year, dia.month, ultimo)
@@ -897,11 +911,13 @@ def _sumar_cobrado_cajas(
     fecha: date,
     *,
     solo_fecha_pago: bool = False,
-) -> tuple[Decimal, Decimal]:
+) -> tuple[Decimal, Decimal, Decimal]:
     caja_1 = Decimal("0")
     caja_2 = Decimal("0")
+    caja_3 = Decimal("0")
     for cuota in cuotas:
         tipo = normalizar_nota_cuota(cuota.notas) or TIPO_DEFAULT
+        plan = cuota.cliente.plan_actual if cuota.cliente else None
         for imp in list(cuota.imputaciones):
             pago = imp.pago
             fp = pago.fecha if pago else None
@@ -912,11 +928,13 @@ def _sumar_cobrado_cajas(
                 if (fp or cuota.fecha_vence) != fecha:
                     continue
             monto = _decimal(imp.monto_usd)
-            if _es_caja_2(tipo):
+            if _es_caja_3(tipo, plan):
+                caja_3 += monto
+            elif _es_caja_2(tipo):
                 caja_2 += monto
             else:
                 caja_1 += monto
-    return caja_1, caja_2
+    return caja_1, caja_2, caja_3
 
 
 def _lunes_semana(fecha: date) -> date:
@@ -934,6 +952,7 @@ def _semana_vacia(lunes: date) -> dict[date, dict]:
             "cobrado_usd": Decimal("0"),
             "caja1_usd": Decimal("0"),
             "caja2_usd": Decimal("0"),
+            "caja3_usd": Decimal("0"),
         }
     return dias
 
@@ -1284,6 +1303,7 @@ class ClientesServices:
         detalles_proyeccion: list[dict] = []
         detalles_cobrado: list[dict] = []
         detalles_semana: list[dict] = []
+        detalles_sistemas: list[dict] = []
         ultima_actualizacion: datetime | None = None
         meses_proyeccion: dict[tuple[int, int], dict] = {}
         for offset in range(6):
@@ -1295,6 +1315,7 @@ class ClientesServices:
                 "cuotas_usd": Decimal("0"),
                 "upsell_usd": Decimal("0"),
                 "recompra_usd": Decimal("0"),
+                "sistemas_usd": Decimal("0"),
             }
 
         with db_session:
@@ -1315,6 +1336,8 @@ class ClientesServices:
             venta_pendiente = Decimal("0")
             upsell_pendiente = Decimal("0")
             recompra_pendiente = Decimal("0")
+            sistema_cobrado = Decimal("0")
+            sistema_pendiente = Decimal("0")
 
             for cliente in clientes:
                 recalcular_cuotas_cliente(cliente, hoy)
@@ -1337,7 +1360,10 @@ class ClientesServices:
                         if lunes <= fp <= domingo:
                             dia_semana = dias_semana[fp]
                             dia_semana["cobrado_usd"] += monto
-                            if _es_caja_2(tipo):
+                            if _es_caja_3(tipo, base["plan_actual"]):
+                                dia_semana["caja3_usd"] += monto
+                                origen_semana = "sistema"
+                            elif _es_caja_2(tipo):
                                 dia_semana["caja2_usd"] += monto
                                 origen_semana = "recompra" if tipo == "cuota_recompra" else "upsell"
                             elif es_venta_nueva(cuota, cuotas):
@@ -1359,7 +1385,10 @@ class ClientesServices:
                             ))
                         if fp.year == ref.year and fp.month == ref.month:
                             caja_2_cobrado_usd += monto
-                            if tipo in {"cuota_upsell", "posibilidad_upsell"}:
+                            if _es_caja_3(tipo, base["plan_actual"]):
+                                sistema_cobrado += monto
+                                origen = "sistema"
+                            elif tipo in {"cuota_upsell", "posibilidad_upsell"}:
                                 upsell_cobrado += monto
                                 origen = "upsell"
                             elif tipo == "cuota_recompra":
@@ -1402,8 +1431,11 @@ class ClientesServices:
                         bucket = meses_proyeccion.get((ref.year, ref.month))
                     else:
                         bucket = meses_proyeccion.get((fv.year, fv.month)) if fv else None
+                    es_sistema = _es_caja_3(tipo, base["plan_actual"])
                     if bucket is not None and tipo != "posibilidad_upsell":
-                        if tipo == "cuota_upsell":
+                        if es_sistema:
+                            bucket["sistemas_usd"] += monto
+                        elif tipo == "cuota_upsell":
                             bucket["upsell_usd"] += monto
                         elif tipo == "cuota_recompra":
                             bucket["recompra_usd"] += monto
@@ -1413,6 +1445,23 @@ class ClientesServices:
                     if not _cuota_pendiente_del_mes(cuota, ref):
                         continue
                     nota_label = etiqueta_cuota_auto(cuota, cuotas)
+
+                    if es_sistema:
+                        # Caja 3 va aparte: no suma a cuotas a cobrar ni a proyección.
+                        sistema_pendiente += monto
+                        fecha_txt = format_fecha_ar(fv) if fv else ""
+                        detalles_sistemas.append(_detalle_item(
+                            cliente_id=cliente.id,
+                            nombre=base["nombre"],
+                            plan=base["plan_actual"],
+                            monto=monto,
+                            subtitulo=f"{nota_label} · vence {fecha_txt}" if fecha_txt else nota_label,
+                            estado=estado,
+                            tipo=tipo,
+                            fecha=fv,
+                            origen="sistema",
+                        ))
+                        continue
 
                     if es_nota_proyeccion(cuota.notas):
                         # Posibilidad upsell: visible al fondo, no suma a proyecciones.
@@ -1474,6 +1523,7 @@ class ClientesServices:
 
         detalles_cobrado.sort(key=cobrado_sort)
         detalles_semana.sort(key=cobrado_sort)
+        detalles_sistemas.sort(key=lambda item: ((item.get("fecha") or date.max).toordinal(), item["nombre"].lower()))
 
         caja_1_usd: Decimal | None = None
         caja_2_usd = cuotas_a_cobrar + proyeccion_total
@@ -1481,6 +1531,7 @@ class ClientesServices:
         venta_parte = _caja_parte(venta_cobrado, venta_pendiente)
         upsell_parte = _caja_parte(upsell_cobrado, upsell_pendiente)
         recompra_parte = _caja_parte(recompra_cobrado, recompra_pendiente)
+        sistemas_parte = _caja_parte(sistema_cobrado, sistema_pendiente)
 
         return {
             "resumen": {
@@ -1493,6 +1544,7 @@ class ClientesServices:
                 "caja_2_usd": caja_2_usd,
                 "caja_2_cobrado_usd": caja_2_cobrado_usd,
                 "caja_2_cobrado_total_usd": caja_2_cobrado_total_usd,
+                "caja_3_pendiente_usd": sistema_pendiente,
                 "total_mes_usd": total_mes_usd,
             },
             "detalles": {
@@ -1500,6 +1552,7 @@ class ClientesServices:
                 "proyeccion": detalles_proyeccion,
                 "cobrado": detalles_cobrado,
                 "semana": detalles_semana,
+                "sistemas_pendientes": detalles_sistemas,
             },
             "proyeccion_meses": list(meses_proyeccion.values()),
             "semana": {
@@ -1512,8 +1565,10 @@ class ClientesServices:
                 "venta": venta_parte,
                 "upsell": upsell_parte,
                 "recompra": recompra_parte,
+                "sistemas": sistemas_parte,
                 "caja_1_usd": venta_parte["total_usd"],
                 "caja_2_usd": upsell_parte["total_usd"] + recompra_parte["total_usd"],
+                "caja_3_usd": sistemas_parte["total_usd"],
                 "venta_nueva_usd": venta_nueva_cobrado,
                 "cuota_venta_usd": cuota_venta_cobrado,
             },
@@ -1527,6 +1582,7 @@ class ClientesServices:
         dias = list(semana["dias"])
         caja_1 = sum((d["caja1_usd"] for d in dias), Decimal("0"))
         caja_2 = sum((d["caja2_usd"] for d in dias), Decimal("0"))
+        caja_3 = sum((d["caja3_usd"] for d in dias), Decimal("0"))
         return {
             "semana": {
                 "desde": semana["inicio"],
@@ -1540,12 +1596,14 @@ class ClientesServices:
                     "total": d["cobrado_usd"],
                     "caja_1": d["caja1_usd"],
                     "caja_2": d["caja2_usd"],
+                    "caja_3": d["caja3_usd"],
                 }
                 for d in dias
             ],
             "totales": {
                 "caja_1": caja_1,
                 "caja_2": caja_2,
+                "caja_3": caja_3,
             },
         }
 
@@ -1554,16 +1612,18 @@ class ClientesServices:
         cajas = dash["mes_cajas"]
         caja_1 = cajas["venta"]["cobrado_usd"]
         caja_2 = cajas["upsell"]["cobrado_usd"] + cajas["recompra"]["cobrado_usd"]
+        caja_3 = cajas["sistemas"]["cobrado_usd"]
         return {
             "mes": f"{anio:04d}-{mes:02d}",
-            "total": caja_1 + caja_2,
+            "total": caja_1 + caja_2 + caja_3,
             "caja_1": caja_1,
             "caja_2": caja_2,
+            "caja_3": caja_3,
         }
 
     def obtener_plata_dia(self, fecha: date) -> dict:
         with db_session:
-            caja_1, caja_2 = _sumar_cobrado_cajas(
+            caja_1, caja_2, caja_3 = _sumar_cobrado_cajas(
                 list(Cuota.select()),
                 fecha,
                 solo_fecha_pago=True,
@@ -1571,9 +1631,10 @@ class ClientesServices:
         return {
             "fecha": fecha,
             "plata_del_dia": {
-                "total": caja_1 + caja_2,
+                "total": caja_1 + caja_2 + caja_3,
                 "caja_1": caja_1,
                 "caja_2": caja_2,
+                "caja_3": caja_3,
             },
         }
 

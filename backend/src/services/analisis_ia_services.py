@@ -51,7 +51,9 @@ CAMPOS_SCHEMA = frozenset({
 })
 CATEGORIAS_VALIDAS = frozenset({"win", "upsell"})
 URGENCIAS_VALIDAS = frozenset({"alta", "media", "baja"})
-PROGRAMAS_VALIDOS = frozenset({"entry", "mid", "high", "mentoria", "advantage", "boost", "2k", "dfy"})
+PROGRAMAS_VALIDOS = frozenset({"entry", "mid", "high", "mentoria", "advantage", "boost", "2k", "dfy",
+    "juan_ai_mensual", "juan_ai_anual", "leverage_mensual", "leverage_anual",
+})
 
 _clientes_service = ClientesServices()
 

@@ -461,7 +461,7 @@
 
 .splitGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(8px, 1.2vw, 14px);
 }
 
@@ -496,6 +496,10 @@
 
 .cajaProyeccion {
   border-top: 3px solid #6172f3;
+}
+
+.cajaSistemas {
+  border-top: 3px solid #14b8a6;
 }
 
 .cajaKicker {
@@ -774,6 +778,10 @@
   background: #6172f3;
 }
 
+.barSistemas {
+  background: #14b8a6;
+}
+
 /* Caja 1 partida en dos columnas (cuotas de venta / ventas nuevas) */
 .popupWide {
   width: min(1180px, 100%);
@@ -967,6 +975,10 @@
 }
 
 @media (max-width: 560px) {
+  .splitGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .weekDayName {
     font-size: 9px;
   }

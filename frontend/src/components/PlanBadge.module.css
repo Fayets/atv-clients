@@ -44,3 +44,9 @@
   color: var(--badge-high-text);
   border-color: color-mix(in srgb, var(--badge-high-text) 25%, transparent);
 }
+
+.sistema {
+  background: var(--badge-sistema-bg);
+  color: var(--badge-sistema-text);
+  border-color: color-mix(in srgb, var(--badge-sistema-text) 25%, transparent);
+}

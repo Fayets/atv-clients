@@ -190,6 +190,10 @@ def _plan_label(plan_actual: str | None) -> str:
         return "Advantage"
     if plan == "dfy":
         return "DFY"
+    if plan.startswith("juan_ai"):
+        return "Juan AI anual" if plan.endswith("anual") else "Juan AI mensual"
+    if plan.startswith("leverage"):
+        return "Leverage anual" if plan.endswith("anual") else "Leverage mensual"
     if "mentor" in plan or "avanz" in plan or "princip" in plan:
         return "Mentoría"
     return (plan_actual or "—").strip() or "—"

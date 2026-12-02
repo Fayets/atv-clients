@@ -7,7 +7,7 @@ import InlineField from '../components/InlineField'
 import Navbar from '../components/Navbar'
 import PlanBadge from '../components/PlanBadge'
 import StatusBadge from '../components/StatusBadge'
-import { ESTADOS_CLIENTE, MESES_DURACION, OPORTUNIDADES, PLANES_CLIENTE, PRIORIDADES, RESPONSABLES, TIPOS_CUOTA_NOTA, canonicalTipoCuota, labelTipoCuotaNota } from '../constants/options'
+import { ESTADOS_CLIENTE, MESES_DURACION, OPORTUNIDADES, PLANES_CLIENTE, PLANES_SISTEMA, PRIORIDADES, RESPONSABLES, TIPOS_CUOTA_NOTA, canonicalTipoCuota, labelTipoCuotaNota } from '../constants/options'
 import {
   calcFechaVencimiento,
   formatDate,
@@ -154,7 +154,7 @@ function emptyNewCuota(cliente) {
   return {
     monto_usd: '',
     fecha_vence: '',
-    notas: 'cuota_venta',
+    notas: PLANES_SISTEMA.has(cliente?.plan_actual) ? 'cuota_sistema' : 'cuota_venta',
     numero_cuota: '',
     fecha_inicio: todayInputDate(),
     duracion_meses: defaultDuracionMeses(cliente),

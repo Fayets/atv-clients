@@ -9,6 +9,7 @@ CuotaNotaTipo = Literal[
     "cuota_recompra",
     "sena",
     "posibilidad_upsell",
+    "cuota_sistema",
 ]
 
 TIPO_DEFAULT = "cuota_venta"
@@ -19,12 +20,14 @@ CUOTA_NOTA_LABELS: dict[str, str] = {
     "cuota_recompra": "Cuota recompra",
     "sena": "Seña",
     "posibilidad_upsell": "Posibilidad upsell",
+    # Caja 3: sistemas y adicionales (Juan AI, Leverage) que compra un cliente de ATV.
+    "cuota_sistema": "Cuota sistema",
 }
 
 CUOTA_NOTAS_VALIDAS = frozenset(CUOTA_NOTA_LABELS)
 
 NOTAS_PROYECCION = frozenset({"cuota_upsell", "cuota_recompra", "posibilidad_upsell"})
-NOTAS_SIN_NUMERO = frozenset({"sena", "cuota_upsell", "cuota_recompra", "posibilidad_upsell"})
+NOTAS_SIN_NUMERO = frozenset({"sena", "cuota_upsell", "cuota_recompra", "posibilidad_upsell", "cuota_sistema"})
 NOTAS_SIN_VENCIMIENTO = frozenset({"posibilidad_upsell"})
 
 _ALIASES: dict[str, str] = {
@@ -47,6 +50,10 @@ _ALIASES: dict[str, str] = {
     "posibilidad_upsell": "posibilidad_upsell",
     "posibilidad": "posibilidad_upsell",
     "posible_upsell": "posibilidad_upsell",
+    "sistema": "cuota_sistema",
+    "sistemas": "cuota_sistema",
+    "adicional": "cuota_sistema",
+    "cuota_sistema": "cuota_sistema",
 }
 
 _LEGACY_NOTA_MAP: dict[str, str] = {

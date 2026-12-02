@@ -27,6 +27,8 @@
   --badge-mid-text: #c4a4ff;
   --badge-high-bg: #33180a;
   --badge-high-text: #ff9a52;
+  --badge-sistema-bg: #0b2a2c;
+  --badge-sistema-text: #5eead4;
 
   --badge-vencido-bg: #3d0000;
   --badge-vencido-text: #ff3333;
@@ -75,6 +77,8 @@
   --badge-mid-text: #6b35c4;
   --badge-high-bg: #fdeee3;
   --badge-high-text: #b4480c;
+  --badge-sistema-bg: #e3f6f3;
+  --badge-sistema-text: #0f766e;
 
   --badge-vencido-bg: #fde8e8;
   --badge-vencido-text: #b91c1c;

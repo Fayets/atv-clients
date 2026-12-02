@@ -26,12 +26,15 @@ EstadoEfectivo = Literal[
     "inactivo",
 ]
 
-PlanActual = Literal["entry", "mid", "high", "mentoria", "boost", "advantage", "2k", "dfy"]
+PlanActual = Literal[
+    "entry", "mid", "high", "mentoria", "boost", "advantage", "2k", "dfy",
+    "juan_ai_mensual", "juan_ai_anual", "leverage_mensual", "leverage_anual",
+]
 Oportunidad = Literal["upsell_mid", "upsell_high", "upsell_boost", "upsell_advantage", "recompra", "consultar"]
 PrioridadCobro = Literal["alta", "media", "baja"]
 Responsable = Literal["lucas", "juampi", "juan", "ale"]
 EstadoCuota = Literal["pendiente", "parcialmente_pagada", "pagado", "vencido"]
-CuotaNotaTipo = Literal["cuota_venta", "cuota_upsell", "cuota_recompra", "sena", "posibilidad_upsell"]
+CuotaNotaTipo = Literal["cuota_venta", "cuota_upsell", "cuota_recompra", "sena", "posibilidad_upsell", "cuota_sistema"]
 OrdenListado = Literal[
     "venc_asc",
     "venc_desc",
@@ -224,6 +227,7 @@ class AgentPlataDelDia(BaseModel):
     total: float
     caja_1: float
     caja_2: float
+    caja_3: float = 0
 
 
 class AgentPlataDiaResponse(BaseModel):
@@ -242,11 +246,13 @@ class AgentCobradoDiaItem(BaseModel):
     total: float
     caja_1: float
     caja_2: float
+    caja_3: float = 0
 
 
 class AgentCobradoSemanaTotales(BaseModel):
     caja_1: float
     caja_2: float
+    caja_3: float = 0
 
 
 class AgentCobradoSemanaResponse(BaseModel):
@@ -261,6 +267,7 @@ class AgentCobradoMesResponse(BaseModel):
     total: float
     caja_1: float
     caja_2: float
+    caja_3: float = 0
 
 
 class AgentCuotaBuscarItem(BaseModel):
@@ -584,6 +591,7 @@ class DashboardResumen(BaseModel):
     caja_2_usd: Decimal
     caja_2_cobrado_usd: Decimal = 0
     caja_2_cobrado_total_usd: Decimal = 0
+    caja_3_pendiente_usd: Decimal = 0
     total_mes_usd: Decimal
 
 
@@ -592,6 +600,7 @@ class DashboardDetalles(BaseModel):
     proyeccion: list[DashboardProyeccionItem] = Field(default_factory=list)
     cobrado: list[DashboardDetalleItem] = Field(default_factory=list)
     semana: list[DashboardDetalleItem] = Field(default_factory=list)
+    sistemas_pendientes: list[DashboardDetalleItem] = Field(default_factory=list)
 
 
 class DashboardMesProyeccion(BaseModel):
@@ -601,6 +610,7 @@ class DashboardMesProyeccion(BaseModel):
     cuotas_usd: Decimal = 0
     upsell_usd: Decimal = 0
     recompra_usd: Decimal = 0
+    sistemas_usd: Decimal = 0
 
 
 class DashboardCajaParte(BaseModel):
@@ -613,8 +623,10 @@ class DashboardMesCajas(BaseModel):
     venta: DashboardCajaParte
     upsell: DashboardCajaParte
     recompra: DashboardCajaParte
+    sistemas: DashboardCajaParte | None = None
     caja_1_usd: Decimal = 0
     caja_2_usd: Decimal = 0
+    caja_3_usd: Decimal = 0
     venta_nueva_usd: Decimal = 0
     cuota_venta_usd: Decimal = 0
 
@@ -626,6 +638,7 @@ class DashboardDiaSemana(BaseModel):
     cobrado_usd: Decimal = 0
     caja1_usd: Decimal = 0
     caja2_usd: Decimal = 0
+    caja3_usd: Decimal = 0
 
 
 class DashboardSemana(BaseModel):

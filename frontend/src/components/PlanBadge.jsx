@@ -10,6 +10,10 @@ const PLAN_CLASS = {
   advantage: styles.advantage,
   '2k': styles.advantage,
   dfy: styles.high,
+  juan_ai_mensual: styles.sistema,
+  juan_ai_anual: styles.sistema,
+  leverage_mensual: styles.sistema,
+  leverage_anual: styles.sistema,
 }
 
 export default function PlanBadge({ plan }) {
